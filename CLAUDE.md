@@ -177,7 +177,7 @@ migration. Raw SQL guardrails belong in their own migration file.
 
 ---
 
-## 5. Phase discipline (blueprint §7)
+## 5. Phase discipline (`docs/BLUEPRINT.md` §7)
 
 Work strictly phase by phase: **Phase 0** skills/MCP → **1** workspace/DB → **2** API/auth/doctors →
 **3** bookings/payments/jobs → **4** patient web/Mini App → **5** clinic portal → **6** tests/README →

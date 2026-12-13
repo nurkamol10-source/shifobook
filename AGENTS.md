@@ -16,7 +16,7 @@ Non-negotiable quick reference (full detail in `CLAUDE.md` §1):
   analytics/logs; no third-party ad pixels on `/book`, `/bookings`, `/labs`.
 - **i18n:** Uzbek (Latin), Russian, English dictionaries; zero hardcoded UI strings.
 - **Payments:** Payme JSON-RPC and Click handlers are idempotent and signature-verified.
-- **Phase discipline:** work strictly in blueprint §7 order. Phase 2 = NestJS core, Zod validation,
+- **Phase discipline:** work strictly in the phase order in `docs/BLUEPRINT.md` §7. Phase 2 = NestJS core, Zod validation,
   Swagger `/docs`, Telegram `initData` + Eskiz OTP auth, JWT/role guards, doctors search + slots.
 
 Definition of done: `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm format:check` all pass;
