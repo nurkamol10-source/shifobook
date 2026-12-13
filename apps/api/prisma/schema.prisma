@@ -1,0 +1,289 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PATIENT
+  CLINIC_ADMIN
+  RECEPTIONIST
+  DOCTOR
+  SUPER_ADMIN
+}
+
+enum Language {
+  UZ
+  RU
+  EN
+}
+
+enum AppointmentStatus {
+  PENDING_PAYMENT   // 10-min hold while paying via Payme/Click
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED_BY_PATIENT
+  CANCELLED_BY_CLINIC
+  NO_SHOW
+  EXPIRED           // Unpaid hold expired after 10 mins
+}
+
+enum PaymentProvider {
+  AT_CLINIC
+  PAYME
+  CLICK
+  UZUM_NASIYA
+  ALIF_NASIYA
+  CORPORATE_WALLET
+}
+
+enum VisitType {
+  IN_CLINIC
+  HOME_VISIT
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  REFUNDED
+  FAILED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  phone         String    @unique // Format: +998901234567
+  telegramId    String?   @unique
+  fullName      String
+  role          UserRole  @default(PATIENT)
+  language      Language  @default(UZ)
+  clinicId      String?
+  clinic        Clinic?   @relation(fields: [clinicId], references: [id])
+  appointments  Appointment[]
+  labResults    LabResult[]
+  reviews       Review[]
+  waitlists     WaitlistEntry[]
+  createdAt     DateTime @db.Timestamptz(3)  @default(now())
+  updatedAt     DateTime @db.Timestamptz(3)  @updatedAt
+}
+
+model Clinic {
+  id            String         @id @default(cuid())
+  nameUz        String
+  nameRu        String
+  slug          String         @unique
+  logoUrl       String?
+  isVerified    Boolean        @default(false)
+  isActive      Boolean        @default(true)
+  commissionBps Int            @default(1000) // 1000 bps = 10.00%
+  branches      ClinicBranch[]
+  doctors       Doctor[]
+  staff         User[]
+  appointments  Appointment[]
+  labResults    LabResult[]
+  createdAt     DateTime @db.Timestamptz(3)       @default(now())
+}
+
+model ClinicBranch {
+  id           String    @id @default(cuid())
+  clinicId     String
+  clinic       Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  nameUz       String
+  nameRu       String
+  city         String    @default("Tashkent")
+  district     String    // Tashkent district slug from @shifobook/shared, e.g. "chilonzor"
+  metroStation String?   // Metro station slug from @shifobook/shared, e.g. "novza", "oybek"
+  addressUz    String
+  addressRu    String
+  lat          Float
+  lng          Float
+  phone        String
+  doctors      Doctor[]
+  appointments Appointment[]
+}
+
+model Doctor {
+  id                String               @id @default(cuid())
+  clinicId          String
+  clinic            Clinic               @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  branchId          String
+  branch            ClinicBranch         @relation(fields: [branchId], references: [id])
+  fullName          String
+  avatarUrl         String?
+  specialtySlug     String               // e.g., "dentist", "cardiologist", "ultrasound"
+  experienceYears   Int
+  bioUz             String
+  bioRu             String
+  slotDurationMin   Int                  @default(30)
+  ratingAvg         Float                @default(5.0)
+  reviewCount       Int                  @default(0)
+  isActive          Boolean              @default(true)
+  services          DoctorService[]
+  scheduleRules     DoctorScheduleRule[]
+  blockedSlots      BlockedSlot[]
+  appointments      Appointment[]
+  reviews           Review[]
+  waitlists         WaitlistEntry[]
+}
+
+model DoctorService {
+  id           String        @id @default(cuid())
+  doctorId     String
+  doctor       Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  nameUz       String
+  nameRu       String
+  priceTiyin           BigInt        // Mandatory > 0; 150,000 UZS = 15000000 tiyin
+  durationMin          Int           @default(30)
+  isPrimary            Boolean       @default(false)
+  isHomeVisitAvailable Boolean       @default(false)
+  homeVisitFeeTiyin    BigInt?       // Optional nurse dispatch fee
+  recallMonths         Int?          // e.g., 6 for dental cleaning / annual checkup
+  appointments Appointment[]
+}
+
+model DoctorScheduleRule {
+  id         String  @id @default(cuid())
+  doctorId   String
+  doctor     Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  dayOfWeek  Int     // 1 = Monday ... 7 = Sunday
+  startTime  String  // "09:00" (Asia/Tashkent)
+  endTime    String  // "17:00"
+  breakStart String? // "13:00"
+  breakEnd   String? // "14:00"
+  isActive   Boolean @default(true)
+
+  @@unique([doctorId, dayOfWeek])
+}
+
+model BlockedSlot {
+  id        String   @id @default(cuid())
+  doctorId  String
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  startAt   DateTime @db.Timestamptz(3)
+  endAt     DateTime @db.Timestamptz(3)
+  reason    String?
+  createdAt DateTime @db.Timestamptz(3) @default(now())
+
+  @@index([doctorId, startAt, endAt])
+}
+
+model Appointment {
+  id               String            @id @default(cuid())
+  bookingCode      String            @unique // Short human code e.g. "SB-48291"
+  acquisitionSource String           @default("MARKETPLACE") // "MARKETPLACE" (commissionable) | "CLINIC_DIRECT" (0% fee)
+  commissionCharged Boolean          @default(false) // Only flips true when status === COMPLETED or CHECKED_IN
+  patientId        String
+  patient          User              @relation(fields: [patientId], references: [id])
+  patientName      String            // Supports booking for a family member
+  patientPhone     String
+  clinicId         String
+  clinic           Clinic            @relation(fields: [clinicId], references: [id])
+  branchId         String
+  branch           ClinicBranch      @relation(fields: [branchId], references: [id])
+  doctorId         String
+  doctor           Doctor            @relation(fields: [doctorId], references: [id])
+  serviceId        String
+  service          DoctorService     @relation(fields: [serviceId], references: [id])
+  slotStartAt      DateTime @db.Timestamptz(3)
+  slotEndAt        DateTime @db.Timestamptz(3)
+  visitType        VisitType         @default(IN_CLINIC)
+  homeAddress      String?
+  homeLat          Float?
+  homeLng          Float?
+  priceTiyin       BigInt
+  status           AppointmentStatus @default(PENDING_PAYMENT)
+  paymentProvider  PaymentProvider   @default(AT_CLINIC)
+  paymentStatus    PaymentStatus     @default(UNPAID)
+  holdExpiresAt    DateTime? @db.Timestamptz(3)
+  cancellationNote String?
+  paymentTx        PaymentTransaction?
+  review           Review?
+  createdAt        DateTime @db.Timestamptz(3)          @default(now())
+  updatedAt        DateTime @db.Timestamptz(3)          @updatedAt
+
+  @@index([doctorId, slotStartAt])
+  @@index([patientId, status])
+  @@index([clinicId, slotStartAt])
+}
+
+model PaymentTransaction {
+  id              String          @id @default(cuid())
+  appointmentId   String          @unique
+  appointment     Appointment     @relation(fields: [appointmentId], references: [id])
+  provider        PaymentProvider
+  externalTxId    String?         @unique // Payme trans_id or Click click_trans_id
+  amountTiyin     BigInt
+  status          PaymentStatus   @default(PENDING)
+  rawPayload      Json?
+  performedAt     DateTime? @db.Timestamptz(3)
+  cancelledAt     DateTime? @db.Timestamptz(3)
+  createdAt       DateTime @db.Timestamptz(3)        @default(now())
+}
+
+model LabResult {
+  id            String   @id @default(cuid())
+  patientId     String
+  patient       User     @relation(fields: [patientId], references: [id])
+  clinicId      String
+  clinic        Clinic   @relation(fields: [clinicId], references: [id])
+  titleUz       String
+  titleRu       String
+  s3Key         String   // Private object key in R2/MinIO
+  fileSizeBytes Int
+  pushedToTg    Boolean  @default(false)
+  createdAt     DateTime @db.Timestamptz(3) @default(now())
+
+  @@index([patientId, createdAt])
+}
+
+model Review {
+  id            String      @id @default(cuid())
+  appointmentId String      @unique
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  patientId     String
+  patient       User        @relation(fields: [patientId], references: [id])
+  doctorId      String
+  doctor        Doctor      @relation(fields: [doctorId], references: [id])
+  rating        Int         // 1 to 5
+  comment       String?
+  isVerified    Boolean     @default(true)
+  createdAt     DateTime @db.Timestamptz(3)    @default(now())
+}
+
+
+model CorporateAccount {
+  id               String           @id @default(cuid())
+  companyName      String
+  inn              String           @unique // Uzbekistan tax ID
+  isActive         Boolean          @default(true)
+  wallets          EmployeeWallet[]
+  createdAt        DateTime @db.Timestamptz(3)         @default(now())
+}
+
+model EmployeeWallet {
+  id              String           @id @default(cuid())
+  corporateId     String
+  corporate       CorporateAccount @relation(fields: [corporateId], references: [id], onDelete: Cascade)
+  phone           String           @unique
+  balanceTiyin    BigInt
+  monthlyCapTiyin BigInt
+  isActive        Boolean          @default(true)
+  updatedAt       DateTime @db.Timestamptz(3)         @updatedAt
+}
+
+model WaitlistEntry {
+  id          String   @id @default(cuid())
+  patientId   String
+  patient     User     @relation(fields: [patientId], references: [id])
+  doctorId    String
+  doctor      Doctor   @relation(fields: [doctorId], references: [id])
+  targetDate  DateTime @db.Timestamptz(3) // Date user wants an opening
+  notified    Boolean  @default(false)
+  createdAt   DateTime @db.Timestamptz(3) @default(now())
+
+  @@index([doctorId, targetDate, notified])
+}

@@ -1,0 +1,27 @@
+---
+description: Telegram Mini App — initData HMAC verification, @telegram-apps/sdk-react chrome, colorScheme sync, dev mock, grammY flows
+globs: apps/patient-web/src/**/telegram/**,apps/patient-web/src/**/providers/**,apps/api/src/modules/telegram/**,apps/api/src/modules/auth/**
+alwaysApply: false
+---
+
+# telegram-miniapp-skill (full text: `.claude/skills/telegram-miniapp-skill/SKILL.md`)
+
+- Verify `initData` server-side before trusting anything:
+  `secret = HMAC_SHA256("WebAppData", BOT_TOKEN)`,
+  `HMAC_SHA256(secret, sorted "k=v" joined by \n) === hash` using `timingSafeEqual`; reject
+  `auth_date` older than 24 h. Never trust `initDataUnsafe` for authorization.
+- Upsert `User` by `telegramId`; if no phone, `requestContact()` or Eskiz SMS OTP.
+- Use native `@telegram-apps/sdk-react`: `MainButton` for the primary action with progress state,
+  `BackButton` for nested screens, `HapticFeedback` (light on slot tap, success/error on booking),
+  `expand()` + safe-area insets for sticky checkout CTA.
+- Sync `window.Telegram.WebApp.colorScheme` → `<html class="dark">` on open and on `themeChanged`;
+  manual toggle still works. No flash.
+- Dev browser fallback: mock user only when `NODE_ENV=development` and no real `initData`. Production
+  must hard-fail the mock. API accepts mock header only in dev with a shared secret.
+- Bot: `/start` with `web_app` button; confirmation card with booking code/address/Yandex Maps;
+  24 h + 2 h reminders (`Tasdiqlayman` / `Vaqtni ko'chirish` / `Bekor qilish`); waitlist 1-tap alert;
+  lab PDF `sendDocument` with clinic + test caption; staff `/today`, quick block, PDF forward;
+  08:00 Asia/Tashkent daily clinic schedule backup.
+- Throttle sends ≤ 25 msg/sec, retry 429/5xx with backoff, dead-letter + Sentry alert.
+- Callback handlers are idempotent; validate webhook `X-Telegram-Bot-Api-Secret-Token`.
+- All copy localized uz/ru/en; no PHI in bot logs.

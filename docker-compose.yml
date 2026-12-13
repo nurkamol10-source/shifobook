@@ -1,0 +1,66 @@
+name: shifobook
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: shifobook-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-shifobook}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shifobook}
+      POSTGRES_DB: ${POSTGRES_DB:-shifobook}
+      TZ: Asia/Tashkent
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-shifobook} -d ${POSTGRES_DB:-shifobook}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: shifobook-redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The official `minio/minio` Docker Hub repository is no longer publicly pullable
+  # (MinIO changed distribution in 2025). Bitnami's legacy mirror ships the same
+  # MinIO server image and auto-creates the private lab-results bucket.
+  minio:
+    image: bitnamilegacy/minio:latest
+    container_name: shifobook-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-shifobook}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-shifobook-local-secret}
+      MINIO_DEFAULT_BUCKETS: ${S3_BUCKET:-shifobook-lab-results}
+      MINIO_API_PORT_NUMBER: 9000
+      MINIO_CONSOLE_PORT_NUMBER: 9001
+      # Enables SSE-S3 (AES256) in local MinIO. Production uses the provider's KMS.
+      MINIO_KMS_SECRET_KEY: ${MINIO_KMS_SECRET_KEY:-shifobook-lab-key:93ysBvJvQDHsw6XAn5fskmxrITuBwGQSat3SGaQ96hQ=}
+      TZ: Asia/Tashkent
+    ports:
+      - '${MINIO_PORT:-9000}:9000'
+      - '${MINIO_CONSOLE_PORT:-9001}:9001'
+    volumes:
+      - minio_data:/bitnami/minio/data
+
+volumes:
+  postgres_data:
+    name: shifobook_postgres_data
+  redis_data:
+    name: shifobook_redis_data
+  minio_data:
+    name: shifobook_minio_data

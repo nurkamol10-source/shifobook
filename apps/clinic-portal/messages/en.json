@@ -1,0 +1,13 @@
+{
+  "Clinic": {
+    "add_doctor": "Add Doctor",
+    "edit_doctor": "Edit Doctor",
+    "required_fields": "All required fields must be filled",
+    "price_must_be_positive": "Price must be positive",
+    "saved": "Saved",
+    "removed": "Removed",
+    "upload_lab": "Upload Lab",
+    "fill_all_fields": "Fill all fields",
+    "uploaded": "Uploaded"
+  }
+}

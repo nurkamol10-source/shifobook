@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="ShifoBook">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#0d9488"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <g fill="#ffffff" opacity="0.12">
+    <circle cx="1030" cy="120" r="210"/>
+    <circle cx="150" cy="560" r="170"/>
+  </g>
+  <g transform="translate(90 120)">
+    <rect width="92" height="92" rx="26" fill="#ffffff" opacity="0.16"/>
+    <path d="M46 22v48M22 46h48" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+    <text x="126" y="62" font-family="'Plus Jakarta Sans', Inter, sans-serif" font-size="52" font-weight="800" fill="#ffffff">ShifoBook</text>
+    <text x="0" y="190" font-family="'Plus Jakarta Sans', Inter, sans-serif" font-size="76" font-weight="800" fill="#ffffff">Shifokorga onlayn navbat</text>
+    <text x="0" y="262" font-family="Inter, sans-serif" font-size="34" font-weight="500" fill="#ccfbf1">Toshkent · aniq narxlar · Payme yoki Click</text>
+    <rect x="0" y="330" width="360" height="76" rx="38" fill="#ffffff"/>
+    <text x="36" y="379" font-family="Inter, sans-serif" font-size="28" font-weight="700" fill="#0f766e">shifobook.uz</text>
+  </g>
+</svg>

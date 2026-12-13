@@ -1,0 +1,25 @@
+---
+description: Healthtech security — cuid IDs, RBAC + BOLA ownership, private lab PDFs with 60s presigned URLs, 2-factor patient match, OTP rate limits, no ad pixels
+globs: apps/api/src/modules/auth/**,apps/api/src/modules/labs/**,apps/api/src/modules/clinic/**,apps/api/src/common/**,apps/api/prisma/**,packages/shared/src/schemas/**
+alwaysApply: false
+---
+
+# healthtech-security-skill (full text: `.claude/skills/healthtech-security-skill/SKILL.md`)
+
+- IDs are non-sequential `cuid()`; every patient-owned query includes `patientId = currentUser.id`;
+  clinic staff queries include `clinicId = currentUser.clinicId`. Cross-tenant → `404`, not data.
+- Never accept `patientId`/`clinicId`/role from request body for authorization; derive from JWT.
+- JWT access 15 min + HttpOnly refresh cookie 30 days; no tokens in localStorage for the portal.
+- OTP: 6 digits, Redis TTL **180 s**, max **3 / 10 min** per phone + IP. Never log OTPs, tokens,
+  phone numbers in full.
+- Lab PDFs: private bucket, no public ACL, `%PDF-` magic-byte validation, max **15 MB**, SSE at rest,
+  random object key. Publishing requires **phone + booking code** (or full-name confirm) first.
+  Downloads return **60 s presigned URLs** after ownership check. Never cache PDFs client-side.
+- **Zero third-party ad pixels** (Meta, Yandex, Outbrain, TikTok) on `/book`, `/bookings`, `/labs`,
+  `/profile`, checkout, or any health route. No PHI in PostHog/Sentry/logs.
+- Webhooks authenticated by signature (`Payme` Basic, Click MD5, Telegram secret token); amounts
+  re-checked against DB. Rate-limit auth/webhook endpoints.
+- CORS allowlist, Helmet, Zod validation, CSRF for cookie-auth mutations.
+- Primary DB/Redis/PDF storage in Uzbekistan; encrypted in-country backups.
+- DoD: ownership tests A≠B, RBAC clinic isolation, presign expiry 60 s, no secrets committed,
+  `sentry.beforeSend` scrubs PII.

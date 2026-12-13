@@ -1,0 +1,23 @@
+---
+description: Analytics funnel — six canonical events, no-PHI payloads, PostHog-compatible wrapper with dev no-op
+globs: apps/patient-web/**,apps/clinic-portal/src/lib/analytics/**,packages/shared/src/analytics/**
+alwaysApply: false
+---
+
+# analytics-funnel-skill (full text: `.claude/skills/analytics-funnel-skill/SKILL.md`)
+
+- Only these events: `search_executed`, `slot_tapped`, `checkout_started`,
+  `payment_method_selected`, `booking_confirmed`, `lab_pdf_opened`.
+- Never send names, phones, Telegram IDs, symptoms/triage text, lab titles, addresses, free-text
+  search, transaction IDs, or tokens. IDs/slugs/enums and coarse buckets only.
+- Allowed props examples: `specialty_slug`, `district_slug`, `date_bucket` (today/tomorrow/later),
+  `result_count`, `doctor_id`, `slot_date`, `slot_time`, `payment_method`, `price_tiyin` (string),
+  `status`, `lead_time_hours`, `lab_result_id`, `days_since_publish`.
+- Wrapper: `track(name, props)`; no-op when `POSTHOG_KEY`/`NEXT_PUBLIC_POSTHOG_KEY` is absent (dev,
+  test). Never block rendering; fire-and-forget with try/catch.
+- PostHog-compatible `capture`; load lazily after consent; no vendor ad pixels (security rule).
+- Funnel: `search_executed → slot_tapped → checkout_started → payment_method_selected →
+  booking_confirmed`; lab: `booking_confirmed → lab_pdf_opened`.
+- Dashboards aggregate; suppress segments with < 5 users. `price_tiyin` is a string; format in the
+  dashboard only.
+- QA: zero network calls without a key; no event payload contains PHI; event names immutable.

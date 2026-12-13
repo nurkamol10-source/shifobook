@@ -1,0 +1,27 @@
+---
+description: Bilingual UI — next-intl uz/ru/en, zero hardcoded strings, UZS formatting, tabular-nums, dark mode parity, 44px targets
+globs: apps/patient-web/**,apps/clinic-portal/**,packages/shared/src/constants/**
+alwaysApply: false
+---
+
+# bilingual-ui-skill (full text: `.claude/skills/bilingual-ui-skill/SKILL.md`)
+
+- Locales: **uz (default), ru, en**. Every visible string is a `next-intl` key; no hardcoded copy.
+  Keep `messages/uz.json`, `ru.json`, `en.json` key-identical (CI parity check).
+- Uzbek Latin with proper apostrophes (`o‘`, `g‘`); Russian Cyrillic; English Latin. Never mix
+  languages in one screen.
+- Money: `formatUzs(tiyin, locale)` → `150 000 so'm` / `150 000 сум`. Never divide by 100 inline.
+- Apply `tabular-nums` to all prices, slot times, countdowns, phone numbers, booking codes.
+- Use CSS tokens from the blueprint (no hex in components): `--bg-canvas`, `--bg-surface`,
+  `--bg-subtle`, `--text-primary`, `--text-secondary`, `--brand-primary`, `--status-*`,
+  `--border-subtle`. Light + dark mandatory from day one.
+- Theme precedence: user choice → Telegram `colorScheme` → `prefers-color-scheme`; listen for
+  `themeChanged`; no flash on load.
+- Typography: Plus Jakarta Sans (headings) + Inter (body, Cyrillic support) via `next/font`.
+- Touch targets ≥ **44px**; mobile-first; sticky checkout CTA with safe-area insets; 2×4 category
+  grid; slot pills clickable directly on search cards; 3-tap booking after slot selection.
+- Dates in Tashkent with localized month names; phone display `+998 90 123 45 67`, normalize to
+  E.164 before API.
+- Errors map API codes (`SLOT_TAKEN`, `HOLD_EXPIRED`) to translated messages; never show raw English.
+- Paid ranking labeled `Reklama` / `Реклама`; fixed prices always visible, no “price on request”.
+- Every screen ships with uz/ru/en strings, dark/light checks, keyboard focus, and 4.5:1 contrast.

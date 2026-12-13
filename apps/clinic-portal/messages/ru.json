@@ -1,0 +1,13 @@
+{
+  "Clinic": {
+    "add_doctor": "Добавить врача",
+    "edit_doctor": "Редактировать врача",
+    "required_fields": "Все поля должны быть заполнены",
+    "price_must_be_positive": "Цена должна быть больше 0",
+    "saved": "Сохранено",
+    "removed": "Удалено",
+    "upload_lab": "Загрузка анализов",
+    "fill_all_fields": "Заполните все поля",
+    "uploaded": "Загружено"
+  }
+}

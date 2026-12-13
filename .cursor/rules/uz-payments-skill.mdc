@@ -1,0 +1,29 @@
+---
+description: Uzbekistan payments — tiyin BigInt money, Payme JSON-RPC 2.0, Click MD5, idempotency, full-refund rules
+globs: apps/api/src/modules/payments/**,apps/api/src/modules/appointments/**,packages/shared/src/schemas/payments.ts,packages/shared/src/utils/currency.ts
+alwaysApply: false
+---
+
+# uz-payments-skill (full text: `.claude/skills/uz-payments-skill/SKILL.md`)
+
+- Money is **tiyin** `BigInt` (1 UZS = 100 tiyin) in DB and domain. API JSON sends money as a
+  **string**. Never float, never Number arithmetic on prices.
+- `formatUzs()` in UI; Payme amount is tiyin; **Click amount is UZS sum** — convert exactly once.
+- Prices are fixed and > 0. Clinic portal blocks empty/zero prices. No "price on request".
+- Payme endpoint `POST /api/v1/webhooks/payme`, authenticated by
+  `Basic base64("Paycom:" + PAYME_SECRET_KEY)`, always JSON-RPC responses, never HTML errors.
+  Implement `CheckPerformTransaction`, `CreateTransaction`, `PerformTransaction`, `CancelTransaction`,
+  `CheckTransaction`. Idempotent on Payme `params.id` / `PaymentTransaction.externalTxId` (unique).
+- Click `prepare` (action=0) / `complete` (action=1); verify
+  `md5(click_trans_id + service_id + SECRET_KEY + merchant_trans_id + amount + action + sign_time)`.
+  Idempotent on `click_trans_id`.
+- `PerformTransaction` / `complete` → `Appointment.CONFIRMED`, `PaymentStatus.PAID`, reminders
+  enqueued, receipt SSE event fired **immediately**.
+- Click supports **full refunds only**. Bundle home-visit fees/add-ons into one atomic price.
+- Cancellation > 4 h before slot → 100 % refund. Clinic-fault cancel → automatic 100 % refund +
+  Telegram rebook link. Late webhook on `EXPIRED`: re-confirm if slot free, else auto-refund.
+- `commissionCharged` only on `CHECKED_IN`/`COMPLETED` marketplace bookings; `NO_SHOW` never
+  charged; `CLINIC_DIRECT` = 0 % commission.
+- BNPL only when `priceTiyin >= 100_000_000n` (1 000 000 UZS). Corporate wallet deduction must be
+  atomic (row lock, balance check).
+- Tests: duplicate callbacks, amount mismatch, expired hold, refund policy, no floats in money path.

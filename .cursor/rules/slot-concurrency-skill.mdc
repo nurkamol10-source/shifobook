@@ -1,0 +1,29 @@
+---
+description: Slot engine & concurrency — UTC storage, Asia/Tashkent slots, Redis lock, partial unique index, 10-min holds, waitlist
+globs: apps/api/src/modules/doctors/**,apps/api/src/modules/appointments/**,apps/api/src/modules/jobs/**,packages/shared/src/utils/timezone.ts
+alwaysApply: false
+---
+
+# slot-concurrency-skill (full text: `.claude/skills/slot-concurrency-skill/SKILL.md`)
+
+- Store UTC (`timestamptz`); generate/display/remind in **Asia/Tashkent UTC+5**. Never use server
+  local time or `getHours()`. Use `packages/shared` helpers (`tashkentDateBoundsUtc`,
+  `tashkentTimeToUtcIso`, `formatTashkentTime`).
+- `GET /doctors/:id/slots?date=YYYY-MM-DD`: Tashkent day bounds → schedule rule for ISO weekday →
+  step `slotDurationMin`, skip break and slots `< now() + 30 min` (60 min non-API clinics) →
+  subtract `BlockedSlot` → subtract active appointments (`PENDING_PAYMENT` only while
+  `holdExpiresAt > now()`) → `{ startAt, endAt, displayTime, available }`.
+- Booking requires **both**:
+  1. Redis `SET lock:slot:{doctorId}:{slotStartAt} <token> NX PX 10000`, released with a
+     compare-and-delete Lua script.
+  2. PostgreSQL partial unique index `uniq_active_doctor_slot` on `("doctorId","slotStartAt") WHERE
+     status IN ('PENDING_PAYMENT','CONFIRMED','CHECKED_IN','COMPLETED')`.
+  Catch `23505` → `409 { code: 'SLOT_TAKEN', alternatives: [next 3 slots] }`. Never rely on Redis
+  alone.
+- Online payment: `PENDING_PAYMENT`, `holdExpiresAt = now + 10 min`, BullMQ `slot_lock_expiry`
+  job with `jobId = appointmentId`. Expiry → `EXPIRED`, free slot, notify waitlist.
+- At-clinic: create `CONFIRMED`, enqueue 24 h / 2 h reminders.
+- Reschedule: only `> 4 h` before current slot; lock new slot, atomically move, old slot frees.
+- Late payment on `EXPIRED`: if slot free re-confirm atomically; else auto 100 % refund + rebook.
+- Waitlist notifications on cancel/expiry; mark `notified` to prevent duplicates.
+- Phase 6 test: 10 parallel requests for one slot → exactly 1 × 201 and 9 × 409.

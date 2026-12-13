@@ -1,0 +1,13 @@
+{
+  "Clinic": {
+    "add_doctor": "Shifokor qo'shish",
+    "edit_doctor": "Shifokorni tahrirlash",
+    "required_fields": "Majmuiy maydonlar to'ldirilishi kerak",
+    "price_must_be_positive": "Narx 0 dan katta bo'lishi kerak",
+    "saved": "Saqlandi",
+    "removed": "Ochirildi",
+    "upload_lab": "Tahlil yuklash",
+    "fill_all_fields": "Barcha maydonlarni toldirilish kerak",
+    "uploaded": "Yuklangandan so'ng"
+  }
+}

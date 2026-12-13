@@ -1,0 +1,36 @@
+{
+  "name": "shifobook",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ShifoBook — real-time clinic, diagnostic booking and lab-results platform for Uzbekistan",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "postinstall": "node scripts/sync-env.mjs",
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "eslint . --ext .ts,.tsx,.mjs,.cjs",
+    "typecheck": "turbo run typecheck",
+    "test": "pnpm --filter @shifobook/api test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @shifobook/api db:generate",
+    "db:migrate": "pnpm --filter @shifobook/api db:migrate",
+    "db:migrate:dev": "pnpm --filter @shifobook/api db:migrate:dev",
+    "db:seed": "pnpm --filter @shifobook/api db:seed",
+    "db:studio": "pnpm --filter @shifobook/api db:studio",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.19.0"
+  }
+}

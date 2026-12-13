@@ -1,0 +1,25 @@
+---
+description: SEO & Schema.org — MedicalClinic/Physician/MedicalProcedure JSON-LD, uz/ru metadata, hreflang, Tashkent local keywords, noindex private routes
+globs: apps/patient-web/src/app/**,apps/patient-web/src/components/seo/**,apps/patient-web/src/lib/seo/**
+alwaysApply: false
+---
+
+# seo-schema-skill (full text: `.claude/skills/seo-schema-skill/SKILL.md`)
+
+- Public doctor/clinic/search pages only. Private routes (`/book`, `/bookings`, `/labs`, `/profile`,
+  portal) are `noindex` and excluded from the sitemap.
+- Localized `generateMetadata` per locale (`uz`, `ru`, `en`): title ≤ 60 chars, description ≤ 155,
+  canonical, reciprocal `hreflang`, OpenGraph/Twitter, localized OG image.
+- Target real local intent: `MRT narxi Toshkent`, `Стоматолог Чиланзар`, `UZI narxi`, etc. Include
+  the fixed price in the title/description when it helps intent.
+- JSON-LD server-rendered:
+  - `Physician` (name, specialty, worksFor, address, aggregateRating only if real reviews)
+  - `MedicalClinic` (address, geo, telephone, openingHours, priceRange)
+  - `MedicalProcedure` + `Offer` with `price` in **UZS integer** (convert from tiyin), matching the
+    visible price.
+  - `BreadcrumbList` on search/profile pages.
+- Never fabricate ratings; never emit medical schema for private booking/lab pages.
+- URL structure `/{locale}/doctors/{slug}` with stable lowercase slugs; no IDs in public URLs.
+- `robots.ts` disallows private routes; `sitemap.ts` includes only indexable localized pages.
+- Use `next/image`, SSR/ISR for doctor pages, no blocking third-party scripts.
+- Validate JSON-LD with Schema Markup Validator before shipping.
