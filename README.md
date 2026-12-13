@@ -3,7 +3,7 @@
 Real-time private healthcare appointment, diagnostic booking, and digital lab-results platform for
 Uzbekistan. Launch city: **Tashkent**, expanding to Samarkand and Fergana.
 
-> Full engineering blueprint: `../Desktop/uzbekistan_healthtech_mvp_blueprint-3.md`
+> Full engineering blueprint: [`docs/BLUEPRINT.md`](docs/BLUEPRINT.md)
 
 ## Stack
 
